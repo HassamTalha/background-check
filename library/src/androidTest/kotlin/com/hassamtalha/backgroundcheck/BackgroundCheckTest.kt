@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +48,8 @@ class BackgroundCheckTest {
         assertEquals("$limit", on, has(limit))
     }
 
+    private fun needsAndroid(sdk: Int) = assumeTrue("Android has this since $sdk", Build.VERSION.SDK_INT >= sdk)
+
     @Before
     @After
     fun normal() {
@@ -61,6 +64,7 @@ class BackgroundCheckTest {
 
     @Test
     fun noticesThatBackgroundUseIsOff() {
+        needsAndroid(28)
         becomes(Limit.BACKGROUND_RESTRICTED, false)
         assertFalse(BackgroundCheck.run(context).isBlocked)
         shell("cmd appops set $app RUN_ANY_IN_BACKGROUND ignore")
@@ -101,6 +105,7 @@ class BackgroundCheckTest {
 
     @Test
     fun noticesThePauseWhenUnused() {
+        needsAndroid(30)
         becomes(Limit.PAUSED_IF_UNUSED, true)
         shell("cmd appops set $app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore")
         becomes(Limit.PAUSED_IF_UNUSED, false)
@@ -151,12 +156,19 @@ class BackgroundCheckTest {
 
     @Test
     fun tellsACrashFromAQuietEnd() {
-        assertEquals(Cause.CRASH, endVictim(Victim.CRASH).cause)
-        assertEquals(Cause.ITSELF, endVictim(Victim.EXIT).cause)
-        assertEquals(Cause.KILLED_WITHOUT_REASON, endVictim(Victim.KILL).cause)
+        needsAndroid(30)
+        endVictim(Victim.CRASH, Cause.CRASH)
+        endVictim(Victim.EXIT, Cause.ITSELF)
+        endVictim(Victim.KILL, Cause.KILLED_WITHOUT_REASON)
     }
 
-    private fun endVictim(how: String): Stop {
+    @Test
+    fun hasNoStopsBeforeAndroid11() {
+        assumeTrue(Build.VERSION.SDK_INT < 30)
+        assertTrue(BackgroundCheck.run(context).stops.isEmpty())
+    }
+
+    private fun endVictim(how: String, expected: Cause) {
         val start = Date()
         val gone = CountDownLatch(1)
         val connection = object : ServiceConnection {
@@ -167,16 +179,19 @@ class BackgroundCheckTest {
         assertTrue("The helper started", context.bindService(victim, connection, Context.BIND_AUTO_CREATE))
         assertTrue("$how ended", gone.await(15, TimeUnit.SECONDS))
         context.unbindService(connection)
+        // Android first writes down that the process is gone, and the reason a moment later.
+        var found: Stop? = null
         repeat(50) {
-            BackgroundCheck.run(context).stops
-                .firstOrNull { it.process.endsWith(":victim") && it.time >= start }?.let { return it }
+            found = BackgroundCheck.run(context).stops.firstOrNull { it.process.endsWith(":victim") && it.time >= start }
+            if (found?.reason != null && found.reason != 0) return assertEquals(how, expected, found.cause)
             Thread.sleep(100)
         }
-        error("Android kept nothing about $how")
+        error("Android kept no reason for $how: $found")
     }
 
     @Test
     fun theReportNamesWhatItFound() {
+        needsAndroid(28)
         shell("cmd appops set $app RUN_ANY_IN_BACKGROUND ignore")
         becomes(Limit.BACKGROUND_RESTRICTED, true)
         assertTrue(BackgroundCheck.run(context).toString().contains("STOPS: BACKGROUND_RESTRICTED"))
