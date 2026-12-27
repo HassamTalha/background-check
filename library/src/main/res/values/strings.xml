@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- To translate or reword one, put a string with the same name in your own app. -->
+<resources>
+    <string name="background_check_restricted">Background use is switched off for this app</string>
+    <string name="background_check_restricted_help">Allow background use on the battery page of this app.</string>
+    <string name="background_check_rarely_used">Android has put this app to sleep</string>
+    <string name="background_check_rarely_used_help">It has not been used much lately, so its work is held back. Using the app wakes it up.</string>
+    <string name="background_check_unused_pause">Android may pause this app when it is not used</string>
+    <string name="background_check_unused_pause_help">Switch off the setting that pauses the app if unused.</string>
+    <string name="background_check_battery_optimized">Battery optimization delays this app</string>
+    <string name="background_check_battery_optimized_help">Find this app in the list and choose the option that does not optimize it.</string>
+    <string name="background_check_battery_saver">Battery Saver is on</string>
+    <string name="background_check_battery_saver_help">Most background work waits until Battery Saver is off.</string>
+    <string name="background_check_data_saver">Data Saver keeps this app offline in the background</string>
+    <string name="background_check_data_saver_help">Allow this app to use data while Data Saver is on.</string>
+    <string name="background_check_notifications_off">Notifications are off</string>
+    <string name="background_check_notifications_off_help">People will not see what the app does in the background. Switch notifications on.</string>
+    <string name="background_check_exact_alarms_off">Alarms can go off late</string>
+    <string name="background_check_exact_alarms_off_help">Allow this app to set alarms and reminders.</string>
+    <string name="background_check_phone_maker">This phone has its own background setting</string>
+    <string name="background_check_phone_maker_help">Look for Autostart, App launch or Sleeping apps, and allow this app there.</string>
+</resources>
